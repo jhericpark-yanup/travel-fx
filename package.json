@@ -1,0 +1,1 @@
+{ "name": "travel-fx", "private": true, "type": "module", "scripts": { "test": "node --test", "collect": "node scripts/collect.mjs", "dev": "npx serve site" }, "engines": { "node": ">=22" } }

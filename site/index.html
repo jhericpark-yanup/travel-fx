@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>여행 환율정보</title>
+<meta name="claude:search" content="여행자용 환율 앱. 대만 달러, 일본 엔, 미국 달러 등 8개 통화의 실시간 환율과 관세청 고시환율을 나란히 보여 주고, 현지 금액과 원화를 양방향으로 환산한다. 3개월, 6개월, 1년 추이와 최저 기록, 주류 면세한도 400달러와 2리터 계산기, 국내 면세점 적용환율이 있다. 짙은 와인색 화면에 큰 환율 숫자와 술병 그림.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#5a1428">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a0d12);--ink:light-dark(#231318,#f6eaee);--soft:light-dark(#6d5860,#bfa7af);--line:light-dark(#e3d6da,#43292f);--tint:light-dark(#f7eff1,#28161c);--wine:#5a1428;--liquid:#e39a2d;--mark:light-dark(#8c2342,#f08aa5);--bad:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-x:clip}
+.in{max-width:720px;margin:auto;padding:0 20px}
+h1,h2,p{margin:0}h2{font-size:26px;line-height:1.2;font-weight:700}
+input,select,button{font:inherit;color:inherit;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);padding:0 12px;width:100%}
+input[type=number]{text-align:right;appearance:textfield;-moz-appearance:textfield}input::-webkit-inner-spin-button{appearance:none}
+button{cursor:pointer;width:auto}:focus-visible{outline:3px solid var(--liquid);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--soft)}section{padding:36px 0}section.in{padding:36px 20px}
+.note{font-size:14px;color:var(--soft)}.bad{color:var(--bad)}[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.band{background:var(--wine);color:#fff}.band label,.band .note{color:#eccdd6}.band input,.band select{background:#431020;border-color:#8b4a5e;color:#fff;color-scheme:dark}
+.top{padding:18px 0 28px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:0 8px;flex-wrap:wrap}.bar h1{font-size:19px;font-weight:700}
+.bar nav{display:flex;gap:16px}.bar a{color:#fff;font-size:15px;padding:10px 0;text-underline-offset:4px}
+.duo{display:grid;grid-template-columns:3fr 2fr;gap:18px;align-items:end;margin:20px 0 10px}.duo p{color:#eccdd6;font-size:14px}
+.duo b{display:block;color:#fff;font-size:28px;line-height:1.15;letter-spacing:-.02em}.duo .big{font-size:clamp(42px,13vw,72px);line-height:1;font-weight:800;letter-spacing:-.035em}
+.duo small{font-size:.5em;font-weight:600;letter-spacing:0}
+.conv{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end;margin-top:20px}.conv span{padding-bottom:10px;font-size:20px}.conv input{font-size:20px;font-weight:700;min-height:52px}
+#all{width:100%;border-collapse:collapse}#all th{font-size:14px;font-weight:400;color:var(--soft);text-align:right;padding:0 0 6px}#all th:first-child{text-align:left}
+#all td{border-top:1px solid var(--line);text-align:right;padding:0;font-weight:600}#all td:nth-child(3){font-weight:400}#all td:first-child{text-align:left}
+#all button{border:0;background:none;padding:0;text-align:left;font-weight:400;width:100%}#all [aria-current=true]{color:var(--mark);font-weight:700}
+</style>
+<div class="band top"><div class="in">
+  <div class="bar"><h1>여행 환율정보</h1><nav><a href="#trend">추이</a><a href="#liquor">주류 한도</a><a href="#shop">면세점</a></nav></div>
+  <label for="cur">통화<select id="cur"></select></label>
+  <div class="duo" aria-live="polite">
+    <p><span id="lvL">실시간</span><b class="big" id="lv">-</b></p>
+    <p>관세청 고시<b id="cu">-</b></p>
+  </div>
+  <p class="note" id="lvN"></p>
+  <div class="conv">
+    <label for="fx"><span id="fxL" style="padding:0;font-size:14px"></span><input id="fx" type="number" inputmode="decimal" min="0" step="any"></label>
+    <span aria-hidden="true">=</span>
+    <label for="kr">원<input id="kr" type="number" inputmode="decimal" min="0" step="any"></label>
+  </div>
+</div></div>
+
+<main>
+<section class="in"><table id="all"></table><p class="note" id="allN" style="margin-top:10px"></p></section>
+<style>
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.seg button{padding:0 14px;font-size:15px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+#fig{position:relative;margin-top:18px}#chart{width:100%;height:240px;display:block;touch-action:pan-y}
+#tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;padding:4px 9px;border-radius:4px;white-space:nowrap}
+#stats{width:100%;border-collapse:collapse;margin-top:12px}#stats th,#stats td{padding:9px 0;border-top:1px solid var(--line);text-align:right;font-weight:600}#stats th:first-child,#stats td:first-child{text-align:left}#stats th{font-size:14px;color:var(--soft);font-weight:400;border:0}
+#log{padding:0;margin:8px 0 0;list-style:none}#log li{padding:9px 0;border-top:1px solid var(--line)}
+</style>
+<section id="trend" class="in">
+  <h2 id="tT"></h2>
+  <div class="seg" id="kind"></div><div class="seg" id="win"></div>
+  <div id="fig"><svg id="chart" role="img" aria-label="환율 추이 선 그래프"></svg><div id="tip" hidden></div></div>
+  <table id="stats"></table>
+  <p class="note" id="tN"></p>
+  <div id="logB" hidden><h2 style="font-size:19px;margin-top:26px">최근 최저 기록</h2><ul id="log"></ul></div>
+</section>
+
+
+<style>
+.set{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 22px}
+.main{display:grid;grid-template-columns:112px 1fr;gap:22px;align-items:center}.main svg{width:100%;display:block}
+#liq{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.left{font-size:clamp(30px,8.6vw,46px);line-height:1.08;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.main dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:14px 0 0}.main dt{color:#eccdd6}.main dd{margin:0;font-weight:600}
+.over{background:#fff;color:#8f1d17;padding:1px 7px;border-radius:4px;font-weight:700}#week{margin-top:18px;font-size:14px;color:#f3dde4}
+</style>
+<section class="band" id="liquor"><div class="in">
+  <h2>주류 면세한도</h2>
+  <div class="set">
+    <label for="arr">한국 입국일<input id="arr" type="date"></label>
+    <label for="cur2">산 곳의 통화<select id="cur2"></select></label>
+  </div>
+  <div class="main">
+    <svg viewBox="0 0 112 220" role="img" aria-labelledby="pct"><title id="pct"></title>
+      <defs><clipPath id="b"><path d="M43 14h26v46c0 14 31 18 31 42v98q0 14-14 14H26q-14 0-14-14V102c0-24 31-28 31-42z"/></clipPath></defs>
+      <g clip-path="url(#b)"><rect width="112" height="220" fill="#431020"/><g id="liq"><rect y="60" width="112" height="170" fill="#e39a2d"/><rect y="60" width="112" height="4" fill="#ffd58c"/></g></g>
+      <path d="M43 14h26v46c0 14 31 18 31 42v98q0 14-14 14H26q-14 0-14-14V102c0-24 31-28 31-42z" fill="none" stroke="#fff" stroke-width="3"/>
+      <rect x="39" y="4" width="34" height="13" rx="3" fill="#fff"/>
+      <rect x="22" y="122" width="68" height="50" fill="#fff"/><text id="pctT" x="56" y="154" text-anchor="middle" font-size="21" font-weight="800" fill="#5a1428"></text>
+    </svg>
+    <div aria-live="polite"><p id="leftL"></p><p class="left" id="left"></p>
+      <dl><dt>금액</dt><dd id="usd"></dd><dt>용량</dt><dd id="ml"></dd><dt>원화</dt><dd id="krw"></dd></dl></div>
+  </div>
+  <p id="week"></p>
+</div></section>
+
+<style>
+.row{display:grid;grid-template-columns:1.5fr 1fr 92px 44px;gap:8px;margin-top:8px}.row button{padding:0;font-size:20px;color:var(--soft)}
+.head{font-size:14px;color:var(--soft);margin-top:14px}.head+.row{margin-top:2px}
+.add{margin-top:10px;background:var(--wine);color:#fff;border-color:var(--wine);font-weight:600}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 8px}
+.chk{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--ink);min-height:44px}.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--wine)}
+#calc table{width:100%;border-collapse:collapse;margin-top:14px}#calc td{padding:7px 0;border-top:1px solid var(--line)}#calc td+td{text-align:right;font-weight:600}
+@media(max-width:440px){.row{grid-template-columns:1fr 92px 44px}.row .nm{grid-column:1/-1}.row{padding-bottom:8px}.head span:first-child{display:none}.head.row{padding:0}}#calc td:first-child{white-space:nowrap;padding-right:12px}
+</style>
+<section id="calc" class="in">
+  <h2>담은 술</h2>
+  <div class="row head" aria-hidden="true"><span>이름</span><span id="pl">가격</span><span>용량 ml</span><span></span></div>
+  <div id="rows"></div>
+  <button class="add" id="add">병 추가</button>
+  <div class="opts">
+    <label for="disc">매장 할인 %<input id="disc" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+    <label for="vat">현지 세율 %<input id="vat" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+    <label for="fee">환급 수수료 %<input id="fee" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+  </div>
+  <label class="chk" for="ref"><input id="ref" type="checkbox">세금 환급액을 빼고 계산</label>
+  <p class="note" id="refN"></p>
+  <table><tbody id="steps"></tbody></table>
+</section>
+
+<style>.shop{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.shop p{font-size:14px;color:var(--soft)}.shop b{display:block;font-size:30px;line-height:1.2;color:var(--ink)}#shopK{font-size:22px;font-weight:700;margin:14px 0}</style>
+<section id="shop" class="in">
+  <h2>국내 면세점 적용환율</h2>
+  <div class="shop"><p><span id="s1L"></span><b id="s1"></b><span id="s1D"></span></p><p><span id="s2L"></span><b id="s2"></b><span id="s2D"></span></p></div>
+  <label for="shopU">면세점 표시가 $<input id="shopU" type="number" inputmode="decimal" min="0" step="any"></label>
+  <p id="shopK"></p>
+  <p class="note">면세점은 판매일 직전에 고시된 매매기준율로 원화를 환산합니다. 관세청 고시환율과는 다른 값입니다.</p>
+</section>
+</main>
+<footer class="in note" style="padding-bottom:40px"><p id="src"></p><p>최종 판정은 세관이 합니다. 계산값은 참고용입니다.</p></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

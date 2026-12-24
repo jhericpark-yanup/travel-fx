@@ -1,0 +1,22 @@
+{
+  "siteUrl": "",
+  "historyYears": 3,
+  "currencies": {
+    "USD": { "ecos": "0000001", "ecosUnit": 1 },
+    "TWD": { "ecos": "0000031", "ecosUnit": 1 },
+    "JPY": { "ecos": "0000002", "ecosUnit": 100 },
+    "GBP": { "ecos": "0000012", "ecosUnit": 1 },
+    "EUR": { "ecos": "0000003", "ecosUnit": 1 },
+    "HKD": { "ecos": "0000015", "ecosUnit": 1 },
+    "SGD": { "ecos": "0000024", "ecosUnit": 1 },
+    "AUD": { "ecos": "0000017", "ecosUnit": 1 }
+  },
+  "alerts": {
+    "watch": ["TWD", "JPY", "USD", "GBP"],
+    "windows": [90, 180, 365],
+    "repeatDropPct": 0.5,
+    "repeatAfterDays": 10,
+    "weeklyDigest": true,
+    "live": true
+  }
+}
