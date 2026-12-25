@@ -115,6 +115,18 @@ export function exchangeRows(ex, cur, base, amount, pref = 0, seen = 0) {
   if (seen > 0) rows.push({ id: 'seen', name: '내가 본 환율', pct: (seen / base - 1) * 100, rate: seen });
   return rows.map(r => ({ ...r, krw: r.rate * amount, extra: (r.rate - base) * amount })).sort((a, b) => a.rate - b.rate);
 }
+// 최근 N일 최저를 0%, 최고를 100%로 볼 때 지금 값의 위치. 지금 값이 범위를 벗어나면 범위를 넓힌다.
+export function rangePos(series, now, today, days = 90) {
+  const from = addDays(today, -days);
+  if (!series.length || series[0][0] > from || !(now > 0)) return null;
+  const v = series.filter(x => x[0] >= from);
+  if (!v.length) return null;
+  let lo = v[0], hi = v[0];
+  for (const x of v) { if (x[1] < lo[1]) lo = x; if (x[1] > hi[1]) hi = x; }
+  if (now < lo[1]) lo = [today, now];
+  if (now > hi[1]) hi = [today, now];
+  return { lo, hi, pct: hi[1] > lo[1] ? (now - lo[1]) / (hi[1] - lo[1]) * 100 : 0, above: (now / lo[1] - 1) * 100 };
+}
 export const verdict = pct => (pct <= 0.5 ? '좋음' : pct <= 2 ? '보통' : '비쌈');
 
 export const seriesOf = (daily, cur) => {

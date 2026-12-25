@@ -9,11 +9,12 @@ const KEY = 'travel-fx-v1', today = C.kstToday();
 const preset = c => ({ vat: CUR[c].vat || 0, fee: CUR[c].fee || 0, ref: !!CUR[c].vat });
 let st = { cur: 'TWD', arr: today, items: [{ name: '', price: 0, ml: 700 }], disc: 0, ...preset('TWD'), kind: '', win: 365, shopU: 100, fx: 1000, side: 'fx', kr: 0, pref: 0, seen: {} };
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+st.kind = ''; // 추이는 열 때마다 매매기준율부터 보여 준다
 if (!CUR[st.cur]) st.cur = 'TWD';
 if (!st.arr || st.arr < today) st.arr = today;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 
-let customs, daily, log, live, ex, isLive = false, rates = {};
+let customs, daily, log, live, ex, isLive = false, tried = false, rates = {};
 try {
   [customs, daily, log, live, ex] = await Promise.all([load('customs'), load('daily'), load('alerts'), load('live').catch(() => null), load('exchange').catch(() => null)]);
   boot();
@@ -26,6 +27,7 @@ async function refresh() {
     const j = await fetch(C.LIVE_URL, { cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(x => x.json());
     live = { at: new Date().toISOString(), rates: C.parseLive(j) }; isLive = true;
   } catch { isLive = false; }
+  tried = true;
   draw();
 }
 
@@ -66,16 +68,25 @@ function top() {
   $('lv').innerHTML = lv ? big(lv) : '-'; $('cu').innerHTML = cu ? big(cu) : '-';
   const at = live && new Date(live.at), hm = at && at.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
   const d = lv && cu ? (lv / cu - 1) * 100 : 0;
-  $('lvN').textContent = [at && `${hm} 조회${isLive ? '' : ' (실시간 연결이 안 되어 저장된 값입니다)'}.`, lv && cu && (Math.abs(d) < .005 ? '관세청 고시와 같습니다.' : `관세청 고시보다 ${n(Math.abs(d), 2)}% ${d > 0 ? '높습니다' : '낮습니다'}.`), `관세청 값은 ${md(w.start)}~${md(C.addDays(w.start, 6))} 적용.`].filter(Boolean).join(' ');
+  $('lvN').textContent = [at && `${hm} 조회${isLive ? '' : tried ? ' (실시간 연결이 안 되어 저장된 값입니다)' : ' (실시간 환율을 불러오는 중)'}.`, lv && cu && (Math.abs(d) < .005 ? '관세청 고시와 같습니다.' : `관세청 고시보다 ${n(Math.abs(d), 2)}% ${d > 0 ? '높습니다' : '낮습니다'}.`), `관세청 값은 ${md(w.start)}~${md(C.addDays(w.start, 6))} 적용.`].filter(Boolean).join(' ');
+  const pos = k => C.rangePos(C.seriesOf(daily, k), live?.rates[k], today), q = pos(c);
+  $('pos').hidden = !q;
+  if (q) {
+    const day = x => (x[0] === today ? '오늘' : md(x[0]));
+    $('posT').textContent = q.pct < .5 ? '지금이 최근 3개월 최저입니다' : q.pct > 99.5 ? '지금이 최근 3개월 최고입니다' : `최근 3개월 범위에서 아래로부터 ${n(q.pct)}% 지점`;
+    $('posD').style.left = `${q.pct}%`;
+    $('posL').textContent = `최저 ${n(q.lo[1] * u.per, 2)} (${day(q.lo)}), 지금 +${n(q.above, 1)}%`;
+    $('posH').textContent = `최고 ${n(q.hi[1] * u.per, 2)} (${day(q.hi)})`;
+  }
   $('fxL').textContent = `${u.name} ${c}`;
   const rate = lv || cu;
   if (st.side === 'kr') st.fx = +(st.kr / rate).toFixed(u.dec); else st.kr = Math.round(st.fx * rate);
   for (const k of ['fx', 'kr']) if (document.activeElement !== $(k) || st.side !== k) $(k).value = st[k] || '';
-  $('all').innerHTML = '<tr><th>통화</th><th>' + (isLive ? '실시간' : '최근 조회') + '</th><th>관세청</th></tr>' + Object.entries(CUR).map(([k, v]) => {
+  $('all').innerHTML = '<tr><th>통화</th><th>' + (isLive ? '실시간' : '최근 조회') + '</th><th>관세청</th><th>3개월 위치</th></tr>' + Object.entries(CUR).map(([k, v]) => {
     const a = live?.rates[k], b = w.rates[k];
-    return `<tr><td><button data-c="${k}" aria-current="${k === c}">${v.name}${v.per > 1 ? ' ' + v.per : ''}</button></td><td>${a ? n(a * v.per, 2) : '-'}</td><td>${b ? n(b * v.per, 2) : '-'}</td></tr>`;
+    return `<tr><td><button data-c="${k}" aria-current="${k === c}">${v.name}${v.per > 1 ? ' ' + v.per : ''}</button></td><td>${a ? n(a * v.per, 2) : '-'}</td><td>${b ? n(b * v.per, 2) : '-'}</td><td>${(p => p ? n(p.pct) + '%' : '-')(pos(k))}</td></tr>`;
   }).join('');
-  $('allN').textContent = '실시간은 시장 중간값이라 환전과 카드 결제에는 은행 수수료가 더 붙습니다. 주말에는 거의 움직이지 않습니다.';
+  $('allN').textContent = '3개월 위치는 최저가 0%, 최고가 100%입니다. 낮을수록 외화를 싸게 살 수 있는 때입니다. 실시간은 시장 중간값이라 환전과 카드 결제에는 은행 수수료가 더 붙습니다. 주말에는 거의 움직이지 않습니다.';
 }
 
 function cash() {

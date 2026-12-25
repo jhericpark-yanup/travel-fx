@@ -24,6 +24,14 @@ test('환전 비교: 2026-12-25 화면의 값과 맞는다', () => {
   assert.equal(c.exchangeRows(ex, 'GBP', 1700, 1).some(r => r.id === 'kiosk'), false);
   assert.equal(c.verdict(at('TWD', 40, 'seen', 0, 44).pct), '비쌈');
 });
+test('3개월 범위에서 현재 위치', () => {
+  const s = [['2026-09-01', 50], ['2026-10-01', 40], ['2026-11-01', 44], ['2026-12-24', 41]];
+  const p = (now, d = 90) => c.rangePos(s, now, '2026-12-25', d);
+  assert.equal(p(41).pct, 25, '3개월보다 오래된 50은 제외');
+  assert.equal(p(41).above.toFixed(1), '2.5');
+  assert.deepEqual([p(39).pct, p(39).lo[0], p(45).pct], [0, '2026-12-25', 100], '범위를 벗어나면 지금이 최저/최고');
+  assert.equal(p(41, 365), null, '자료가 기간을 못 덮으면 표시 안 함');
+});
 test('$400 한도는 버림이라 그 금액을 그대로 써도 넘지 않는다', () => {
   assert.equal(c.limitLocal(w13, 'TWD'), 13207);
   const usd = p => c.cartTotal([{ price: p }], { rates: w13, cur: 'TWD' });
