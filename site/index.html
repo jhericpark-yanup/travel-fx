@@ -39,7 +39,7 @@ label{display:block;font-size:14px;color:var(--soft)}section{padding:36px 0}sect
 #all button{border:0;background:none;padding:0;text-align:left;font-weight:400;width:100%}#all [aria-current=true]{color:var(--mark);font-weight:700}
 </style>
 <div class="band top"><div class="in">
-  <div class="bar"><h1>여행 환율정보</h1><nav><a href="#trend">추이</a><a href="#liquor">주류 한도</a><a href="#shop">면세점</a></nav></div>
+  <div class="bar"><h1>여행 환율정보</h1><nav><a href="#cash">환전</a><a href="#trend">추이</a><a href="#liquor">주류 한도</a><a href="#shop">면세점</a></nav></div>
   <label for="cur">통화<select id="cur"></select></label>
   <div class="duo" aria-live="polite">
     <p><span id="lvL">실시간</span><b class="big" id="lv">-</b></p>
@@ -55,6 +55,24 @@ label{display:block;font-size:14px;color:var(--soft)}section{padding:36px 0}sect
 
 <main>
 <section class="in"><table id="all"></table><p class="note" id="allN" style="margin-top:10px"></p></section>
+<style>
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+#cashT{width:100%;border-collapse:collapse}#cashT th{font-size:14px;font-weight:400;color:var(--soft);text-align:right;padding:0 0 6px}#cashT th:first-child{text-align:left}
+#cashT td{border-top:1px solid var(--line);padding:9px 0;text-align:right;vertical-align:top;white-space:nowrap}#cashT td:first-child{text-align:left;white-space:normal;padding-right:10px}
+#cashT td+td,#cashT th+th{padding-left:12px;white-space:nowrap}#cashT small{display:block;font-size:13px;line-height:1.4;color:var(--soft)}#cashT b{font-weight:700}#cashT .me td{background:var(--tint)}#cashT .hi small.x{color:var(--bad)}
+#cashS{font-size:19px;font-weight:700;line-height:1.35;margin-top:12px}
+</style>
+<section id="cash" class="in">
+  <h2>현찰로 환전하면</h2>
+  <p id="cashS"></p>
+  <div class="two">
+    <label for="pref">은행 환율우대 %<input id="pref" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+    <label for="seen"><span id="seenL"></span><input id="seen" type="number" inputmode="decimal" min="0" step="any" placeholder="창구에서 본 환율"></label>
+  </div>
+  <table id="cashT"></table>
+  <p class="note" id="cashN" style="margin-top:10px"></p>
+</section>
+
 <style>
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.seg button{padding:0 14px;font-size:15px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 #fig{position:relative;margin-top:18px}#chart{width:100%;height:240px;display:block;touch-action:pan-y}

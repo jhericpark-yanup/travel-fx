@@ -106,6 +106,17 @@ export function parseLive(json, curs = Object.keys(CUR)) {
 }
 export const plausible = (live, ref, pct = 5) => live > 0 && ref > 0 && Math.abs(live / ref - 1) <= pct / 100;
 
+// 외화를 살 때 드는 돈. markup은 매매기준율 대비 가산율(%), 우대율은 은행 창구 가산율만 깎는다.
+export function exchangeRows(ex, cur, base, amount, pref = 0, seen = 0) {
+  const rows = Object.entries(ex.markup[cur] || {}).map(([id, m]) => {
+    const p = ex.places[id], pct = p.bank ? m * (1 - pref / 100) : m;
+    return { id, name: p.name, note: p.note, bank: !!p.bank, pct, rate: base * (1 + pct / 100) };
+  });
+  if (seen > 0) rows.push({ id: 'seen', name: '내가 본 환율', pct: (seen / base - 1) * 100, rate: seen });
+  return rows.map(r => ({ ...r, krw: r.rate * amount, extra: (r.rate - base) * amount })).sort((a, b) => a.rate - b.rate);
+}
+export const verdict = pct => (pct <= 0.5 ? '좋음' : pct <= 2 ? '보통' : '비쌈');
+
 export const seriesOf = (daily, cur) => {
   const col = daily.rates[cur] || [];
   return daily.dates.map((d, i) => [d, col[i]]).filter(x => x[1] != null);

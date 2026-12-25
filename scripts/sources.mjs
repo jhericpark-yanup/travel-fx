@@ -3,10 +3,10 @@ const CUSTOMS = 'https://apis.data.go.kr/1220000/retrieveTrifFxrtInfo/getRetriev
 const ECOS = 'https://ecos.bok.or.kr/api/StatisticSearch';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function getText(url, label, tries = 3) {
+async function getText(url, label, tries = 2) {
   for (let i = 1; ; i++) {
     try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+      const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
       const text = await r.text();
       if (r.status >= 500 && i < tries) throw new Error('retry');
       return { status: r.status, text };

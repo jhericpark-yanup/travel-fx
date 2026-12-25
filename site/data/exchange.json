@@ -1,0 +1,26 @@
+{
+  "asOf": "2026-12-25",
+  "source": "https://www.wowpass.kr/exchange-rate",
+  "places": {
+    "kiosk": {"name": "와우패스 무인환전기", "note": "부산역 라마다앙코르, 롯데백화점 부산본점, 이마트 해운대점, 파라다이스 카지노"},
+    "air": {"name": "와우패스 공항환전", "note": "인천공항·서울 본사 수령만, 2~8일 전 신청"},
+    "busan": {"name": "부산은행", "bank": true},
+    "kb": {"name": "국민은행", "bank": true},
+    "shinhan": {"name": "신한은행", "bank": true},
+    "woori": {"name": "우리은행", "bank": true},
+    "hana": {"name": "하나은행", "bank": true},
+    "nh": {"name": "농협은행", "bank": true},
+    "ibk": {"name": "기업은행", "bank": true},
+    "icn": {"name": "인천공항 은행 창구", "note": "우리은행 기준"}
+  },
+  "markup": {
+    "USD": {"kiosk": 0.3, "air": 0.0, "busan": 1.75, "kb": 1.75, "shinhan": 1.75, "woori": 1.75, "hana": 1.75, "nh": 1.75, "ibk": 1.75, "icn": 4.2},
+    "TWD": {"kiosk": 0.3, "air": 0.0, "busan": 12.99, "kb": 7.99, "shinhan": 9.01, "woori": 10.98, "hana": 13.09, "nh": 10.98, "ibk": 7.99, "icn": 17.99},
+    "JPY": {"kiosk": 0.3, "air": 0.0, "busan": 1.75, "kb": 1.75, "shinhan": 1.75, "woori": 1.75, "hana": 1.75, "nh": 1.75, "ibk": 1.75, "icn": 4.5},
+    "HKD": {"kiosk": 0.31, "air": 0.0, "busan": 2.0, "kb": 1.99, "shinhan": 1.98, "woori": 1.97, "hana": 1.97, "nh": 2.0, "ibk": 1.96, "icn": 5.0},
+    "EUR": {"kiosk": 0.0, "air": 0.0, "busan": 2.0, "kb": 1.98, "shinhan": 1.98, "woori": 1.97, "hana": 1.99, "nh": 2.0, "ibk": 1.97, "icn": 4.5},
+    "GBP": {"air": 0.0, "busan": 2.0, "kb": 1.99, "shinhan": 1.98, "woori": 1.97, "hana": 1.97, "nh": 2.0, "ibk": 1.97, "icn": 4.5},
+    "SGD": {"air": 0.0, "busan": 2.0, "kb": 2.0, "shinhan": 1.98, "woori": 2.0, "hana": 1.99, "nh": 2.5, "ibk": 1.97, "icn": 5.0},
+    "AUD": {"air": 0.0, "busan": 2.0, "kb": 1.99, "shinhan": 1.98, "woori": 1.97, "hana": 1.97, "nh": 2.0, "ibk": 1.96, "icn": 5.0}
+  }
+}

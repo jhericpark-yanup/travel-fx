@@ -7,15 +7,15 @@ const load = f => fetch(`data/${f}.json`, { cache: 'no-cache' }).then(r => { if 
 
 const KEY = 'travel-fx-v1', today = C.kstToday();
 const preset = c => ({ vat: CUR[c].vat || 0, fee: CUR[c].fee || 0, ref: !!CUR[c].vat });
-let st = { cur: 'TWD', arr: today, items: [{ name: '', price: 0, ml: 700 }], disc: 0, ...preset('TWD'), kind: '', win: 365, shopU: 100, fx: 1000, side: 'fx', kr: 0 };
+let st = { cur: 'TWD', arr: today, items: [{ name: '', price: 0, ml: 700 }], disc: 0, ...preset('TWD'), kind: '', win: 365, shopU: 100, fx: 1000, side: 'fx', kr: 0, pref: 0, seen: {} };
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
 if (!CUR[st.cur]) st.cur = 'TWD';
 if (!st.arr || st.arr < today) st.arr = today;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 
-let customs, daily, log, live, isLive = false, rates = {};
+let customs, daily, log, live, ex, isLive = false, rates = {};
 try {
-  [customs, daily, log, live] = await Promise.all([load('customs'), load('daily'), load('alerts'), load('live').catch(() => null)]);
+  [customs, daily, log, live, ex] = await Promise.all([load('customs'), load('daily'), load('alerts'), load('live').catch(() => null), load('exchange').catch(() => null)]);
   boot();
 } catch { $('lvN').textContent = '환율을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침하세요.'; }
 
@@ -36,6 +36,9 @@ function boot() {
   const pick = c => { if (!CUR[c]) return; st.cur = c; st.kind = ''; Object.assign(st, preset(c)); if (st.side === 'kr') st.side = 'fx'; opts(); draw(); };
   $('cur').onchange = $('cur2').onchange = e => pick(e.target.value);
   $('all').onclick = e => { const c = e.target.closest('button')?.dataset.c; if (c) { pick(c); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } };
+  $('pref').value = st.pref || '';
+  $('pref').oninput = e => { st.pref = Math.min(100, Math.max(0, +e.target.value || 0)); save(); cash(); };
+  $('seen').oninput = e => { st.seen = { ...st.seen, [st.cur]: Math.max(0, +e.target.value || 0) }; save(); cash(); };
   $('fx').oninput = $('kr').oninput = e => { st.side = e.target.id; st[st.side] = Math.max(0, +e.target.value || 0); draw(); };
   $('arr').onchange = e => { if (e.target.value) { st.arr = e.target.value; draw(); } };
   for (const id of ['disc', 'vat', 'fee', 'shopU']) $(id).oninput = e => { st[id] = Math.max(0, +e.target.value || 0); if (id !== 'shopU') st[id] = Math.min(100, st[id]); draw(); };
@@ -75,8 +78,28 @@ function top() {
   $('allN').textContent = '실시간은 시장 중간값이라 환전과 카드 결제에는 은행 수수료가 더 붙습니다. 주말에는 거의 움직이지 않습니다.';
 }
 
+function cash() {
+  const c = st.cur, u = CUR[c], w = C.weekFor(customs.weeks, today), base = live?.rates[c] || w.rates[c];
+  $('cash').hidden = !ex?.markup[c];
+  if (!ex?.markup[c]) return;
+  const amt = st.fx || (u.per > 1 ? 10000 : 1000), seen = (st.seen?.[c] || 0) / u.per;
+  const rs = C.exchangeRows(ex, c, base, amt, st.pref, seen), f = n(amt, amt % 1 ? 2 : 0);
+  $('seenL').textContent = `내가 본 환율 (${u.per > 1 ? u.per : 1} ${c})`;
+  if (document.activeElement !== $('seen')) $('seen').value = st.seen?.[c] || '';
+  const me = rs.find(r => r.id === 'seen'), local = rs.find(r => r.id === 'kiosk'), bank = rs.filter(r => r.bank), hi = bank.at(-1), lo = bank[0];
+  $('cashS').textContent = me ? `내가 본 환율은 ${C.verdict(me.pct)}. ${f} ${c}에 시장가보다 ${n(Math.abs(me.extra))}원 ${me.extra >= 0 ? '더 냅니다' : '덜 냅니다'}.`
+    : local ? `${f} ${c}는 무인환전기에서 약 ${n(local.krw)}원. 은행 창구보다 ${n(Math.max(0, lo.krw - local.krw))}~${n(Math.max(0, hi.krw - local.krw))}원 쌉니다.`
+    : `${f} ${c}는 은행 창구에서 약 ${n(lo.krw)}~${n(hi.krw)}원. 이 통화는 무인환전기에서 팔지 않습니다.`;
+  $('cashT').innerHTML = `<tr><th>곳</th><th>${u.per > 1 ? u.per : 1} ${c}</th><th>${f} ${c}</th></tr>` + rs.map(r => {
+    const v = C.verdict(r.pct);
+    return `<tr class="${r.id === 'seen' ? 'me ' : ''}${v === '비쌈' ? 'hi' : ''}"><td>${r.id === 'seen' ? '<b>내가 본 환율</b>' : esc(r.name)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</td><td>${n(r.rate * u.per, 2)}<small class="x">${v} ${r.pct >= 0 ? '+' : ''}${n(r.pct, 1)}%</small></td><td><b>${n(r.krw)}원</b><small>${r.extra >= 0 ? '+' : ''}${n(r.extra)}원</small></td></tr>`;
+  }).join('');
+  const old = (Date.parse(today) - Date.parse(ex.asOf)) / 864e5 > 60;
+  $('cashN').innerHTML = `추정값입니다. ${ex.asOf.replaceAll('-', '.')}에 확인한 곳별 가산율을 지금 환율에 적용했습니다.${old ? ' <span class="bad">확인한 지 두 달이 넘었습니다.</span>' : ''} 우대율은 은행 창구에만 적용됩니다. 환전 직전에 <a href="${esc(ex.source)}" target="_blank" rel="noopener" style="color:inherit">와우패스 환율 비교</a>에서 실제 값을 확인하세요.`;
+}
+
 function draw() {
-  save(); top();
+  save(); top(); cash();
   const c = st.cur, u = CUR[c], w = C.weekFor(customs.weeks, st.arr), end = C.addDays(w.start, 6);
   const f = v => `${n(v, u.dec)} ${c}`;
   const gross = st.items.reduce((s, x) => s + (x.price || 0), 0);

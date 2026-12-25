@@ -11,7 +11,8 @@ const md = iso => `${+iso.slice(5, 7)}/${+iso.slice(8)}`;
 const show = (cur, v) => `${cur}${CUR[cur].per > 1 ? ` ${CUR[cur].per}` : ''} = ${num(v * CUR[cur].per, 2)}원`;
 const pct = (a, b) => `${a >= b ? '+' : ''}${((a / b - 1) * 100).toFixed(2)}%`;
 
-export async function updateCustoms(customs, key, cfg, today, src = api) {
+export async function updateCustoms(customs, key, cfg, today, src = api, budgetMs = 60000) {
+  const deadline = Date.now() + budgetMs; // 서버가 느려도 알림까지 막지 않도록 시간을 제한한다
   const wanted = Object.keys(cfg.currencies);
   const have = new Map(customs.weeks);
   const before = customs.weeks.at(-1)?.[0] ?? '';
@@ -19,17 +20,19 @@ export async function updateCustoms(customs, key, cfg, today, src = api) {
   const from = customs.backfilled ? addDays(next, -56) : sundayOf(addDays(today, -365 * cfg.historyYears));
   const todo = [];
   for (let d = next; d >= from; d = addDays(d, -7)) if (!have.has(d)) todo.push(d);
-  let failed = 0;
+  let failed = 0, streak = 0;
   const worker = async () => {
     for (let d; (d = todo.shift());) {
+      if (streak >= 4 || Date.now() > deadline) { failed += 1 + todo.length; todo.length = 0; break; }
       try {
         const w = await src.customsWeek(key, d, wanted);
+        streak = 0;
         // 다음 주 고시 전에는 이번 주 값이 그대로 돌아올 수 있어 걸러 낸다
         if (!w || (d === next && w[0] === d && JSON.stringify(w[1]) === JSON.stringify(have.get(addDays(d, -7))))) continue;
         have.set(w[0], w[1]);
       } catch (e) {
         if (e.fatal) { todo.length = 0; throw e; }
-        failed++;
+        failed++; streak++;
       }
     }
   };
@@ -56,7 +59,7 @@ export async function updateDaily(daily, key, cfg, today, src = api) {
     try {
       for (const [d, v] of await src.ecosDaily(key, c.ecos, c.ecosUnit, from, today)) map[cur].set(d, v);
       if (map[cur].size) daily.backfilled[cur] = true;
-    } catch (e) { error = e; }
+    } catch (e) { error = e; if (!e.message.includes('API 오류')) break; } // 연결 문제면 나머지 통화도 기다리지 않는다
   }
   daily.dates = [...new Set(Object.values(map).flatMap(m => [...m.keys()]))].sort();
   daily.rates = Object.fromEntries(Object.entries(map).map(([c, m]) => [c, daily.dates.map(d => m.get(d) ?? null)]));

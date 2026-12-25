@@ -13,6 +13,17 @@ test('기존 계산기 화면(13,990 TWD, 2% 할인, 환급 5%/20%)과 맞는다
   assert.ok(Math.abs(r.usd - 399.38) < 0.035, String(r.usd));
   assert.equal(r.overUsd, false);
 });
+test('환전 비교: 2026-12-25 화면의 값과 맞는다', () => {
+  const ex = JSON.parse(fs.readFileSync(new URL('../site/data/exchange.json', import.meta.url)));
+  const at = (cur, base, id, ...a) => c.exchangeRows(ex, cur, base, 1000, ...a).find(r => r.id === id);
+  assert.ok(Math.abs(at('TWD', 40.42, 'kiosk').rate - 40.54) < 0.01);
+  assert.ok(Math.abs(at('TWD', 40.42, 'busan').rate - 45.67) < 0.01);
+  assert.ok(Math.abs(at('USD', 1333.76, 'kb').rate - 1357.1) < 0.1);
+  assert.ok(Math.abs(at('USD', 1333.76, 'kb', 90).pct - 0.175) < 0.001, '90% 우대');
+  assert.equal(at('USD', 1333.76, 'icn', 90).pct, at('USD', 1333.76, 'icn').pct, '공항 창구는 우대 제외');
+  assert.equal(c.exchangeRows(ex, 'GBP', 1700, 1).some(r => r.id === 'kiosk'), false);
+  assert.equal(c.verdict(at('TWD', 40, 'seen', 0, 44).pct), '비쌈');
+});
 test('$400 한도는 버림이라 그 금액을 그대로 써도 넘지 않는다', () => {
   assert.equal(c.limitLocal(w13, 'TWD'), 13207);
   const usd = p => c.cartTotal([{ price: p }], { rates: w13, cur: 'TWD' });
@@ -89,4 +100,18 @@ test('수집부터 알림까지: 3년치, 다음 주 미고시, 엔화 100단위
   assert.equal(buildAlerts({ customs, daily, state: lv.next, cfg, freshWeeks: [], live: { TWD: 29.45 }, today }).msgs.length, 0);
   calls = 0; await updateCustoms(customs, 'k', cfg, today, src);
   assert.equal(calls, 1, '이후에는 다음 주만 확인');
+});
+test('관세청 서버가 응답하지 않아도 금방 포기하고 받은 만큼 남긴다', async () => {
+  let n = 0;
+  const dead = { customsWeek: async (k, d) => { n++; if (n <= 10) return [d, { USD: 1300 + n, TWD: 40 }]; await new Promise(r => setTimeout(r, 5)); throw new Error('연결 실패'); } };
+  const cu = { weeks: [] };
+  const r = await updateCustoms(cu, 'k', cfg, '2026-12-23', dead);
+  assert.ok(n < 25, `호출 ${n}번`);
+  assert.equal(cu.weeks.length, 10);
+  assert.match(r.error.message, /받지 못했습니다/);
+  assert.ok(!cu.backfilled, '다음 실행에서 이어 받는다');
+  const slow = { customsWeek: async (k, d) => { await new Promise(r => setTimeout(r, 30)); return [d, { USD: 1300, TWD: 40 }]; } };
+  const t = Date.now();
+  await updateCustoms({ weeks: [] }, 'k', cfg, '2026-12-23', slow, 100);
+  assert.ok(Date.now() - t < 400);
 });
